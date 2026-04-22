@@ -31,11 +31,25 @@ Then, I used a loop using basename and cut to dynamically extract the output_n p
 
 The final working script is at [Extract Script](extraction.sh).
 
-## Infrastructure
+## Getting the Data into the Cloud
 
+With the CSVs extracted locally, the next step is getting them into BigQuery. I created a GCS bucket, where I would upload the files, then load into BigQuery from there.
+
+The CSVs are organized in 12 batch folders (output_1 through output_12), and rather than concatenating them locally, BigQuery can load multiple files into a single table using a wildcard URI like `gs://bucket/csvs/output_*/patients.csv`.
+
+Uploading with gcloud:
+
+```bash
+gcloud auth login
+gcloud config set project ***project_id***
+gcloud storage cp -r --progress /media/ubunt/DATA/csvs/ gs://***bucket_name***/
+```
+
+## Infrastructure
 - GCS bucket: asia-south1 (Standard storage, no versioning)
-- BigQuery dataset: same region
-- Using `gcloud storage cp` for uploads
+- BigQuery dataset: same region (to avoid egress charges)
+- Upload method: gcloud storage cp with recursive flag
+- BigQuery loading strategy: wildcard URIs to load all batches   into single tables
 
 ## What I'm Planning to Analyse
 
