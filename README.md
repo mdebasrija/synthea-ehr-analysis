@@ -22,7 +22,7 @@ The outer archive contains 12 inner archives:
 
 Getting just the CSVs out took some debugging:
 
---wildcards "*/csv/*" didn't work as GNU tar's wildcard matching behaved unexpectedly and extracted nothing
+--wildcards "\*/csv/\*" didn't work as GNU tar's wildcard matching behaved unexpectedly and extracted nothing
 --no-anchored "*.csv" also failed for the same reason
 The fix was to specify the exact internal path explicitly: output_*batch*/csv/ 
 --strip-components=2 strips output_n/csv/ from the path so files land directly in the destination folder rather than nested subdirectories
