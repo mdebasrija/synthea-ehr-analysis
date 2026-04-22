@@ -15,30 +15,21 @@ For my work, I'm using the CSVs, although more formats are available. The archiv
 
 21GB is too large to unzip comfortably on a laptop, so the approach here is to extract only what's needed locally, then push to GCS and let BigQuery handle everything from there. The dataset comes chunked, so each chunk has to be extracted, the csvs bunched together and uploaded.
 
-Used `pigz` for parallel decompression (since I have a 16-core machine, this made a pretty good difference):
-
-```bash
-sudo apt install pigz
-
-# peek at the outer archive
-tar -I pigz -tf synthea_1m_fhir_3_0_May_24.tar.gz
-
-# extract one inner archive to inspect structure
-tar -I pigz -xf synthea_1m_fhir_3_0_May_24.tar.gz \
-    synthea_1m_fhir_3_0_May_24/output_1_20170524T232103.tar.gz
-
-# extract everything now
-tar -I pigz -xf synthea_1m_fhir_3_0_May_24.tar.gz --wildcards "*.tar.gz" -C ***destination folder***
-
-# make a directory for csvs
-mkdir csvs/
-
-```
-
 The outer archive contains 12 inner archives:
 - output_1 through output_12
 - Each contains csv/, fhir/, html/, text/, and CCDA/ folders
 - Only extracting csv/ from each
+
+Getting just the CSVs out took some debugging:
+
+--wildcards "*/csv/*" didn't work as GNU tar's wildcard matching behaved unexpectedly and extracted nothing
+--no-anchored "*.csv" also failed for the same reason
+The fix was to specify the exact internal path explicitly: output_*batch*/csv/ 
+--strip-components=2 strips output_n/csv/ from the path so files land directly in the destination folder rather than nested subdirectories
+
+Then, I used a loop using basename and cut to dynamically extract the output_n prefix from each archive filename, which is needed to correctly reference the internal folder path. 
+
+The final working script is at [Extract Script](extraction.sh).
 
 ## Infrastructure
 
