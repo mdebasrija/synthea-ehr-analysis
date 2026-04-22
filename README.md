@@ -7,13 +7,13 @@ The plan is to load this into BigQuery and answer some questions about hospital 
 
 ## The Data
 
-SyntheticMass Version 2, released May 2017. 21GB compressed. Available at https://synthea.mitre.org/
+SyntheticMass Version 2, released May 2017. 21GB compressed. Available at https://synthea.mitre.org/downloads
 
-For my work, I'm using the CSVs, a. The archive is nested: one outer tar.gz containing 12 inner tar.gz files, each representing a batch of patients.
+For my work, I'm using the CSVs, although more formats are available. The archive is nested: one outer tar.gz containing 12 inner tar.gz files, each representing a batch of patients.
 
 ## Getting the Data Ready
 
-21GB is too large to unzip comfortably on a laptop, so the approach here is to extract only what's needed locally, then push to GCS and let BigQuery handle everything from there.
+21GB is too large to unzip comfortably on a laptop, so the approach here is to extract only what's needed locally, then push to GCS and let BigQuery handle everything from there. The dataset comes chunked, so each chunk has to be extracted, the csvs bunched together and uploaded.
 
 Used `pigz` for parallel decompression (since I have a 16-core machine, this made a pretty good difference):
 
@@ -26,6 +26,13 @@ tar -I pigz -tf synthea_1m_fhir_3_0_May_24.tar.gz
 # extract one inner archive to inspect structure
 tar -I pigz -xf synthea_1m_fhir_3_0_May_24.tar.gz \
     synthea_1m_fhir_3_0_May_24/output_1_20170524T232103.tar.gz
+
+# extract everything now
+tar -I pigz -xf synthea_1m_fhir_3_0_May_24.tar.gz --wildcards "*.tar.gz" -C ***destination folder***
+
+# make a directory for csvs
+mkdir csvs/
+
 ```
 
 The outer archive contains 12 inner archives:
